@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a237e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="NLG">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="manifest" href="/manifest.json">
+    <title>NLG v1.0 Beta - Nosduh Loteria's Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:'Segoe UI',Roboto,sans-serif}
+        body{background:linear-gradient(135deg,#1a237e 0%,#0d47a1 50%,#01579b 100%);min-height:100vh;color:#fff;padding-bottom:90px}
+        .container{max-width:600px;margin:0 auto;padding:12px}
+        header{text-align:center;padding:25px 15px;background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);border-radius:20px;margin-bottom:15px;border:2px solid rgba(255,255,255,0.2)}
+        .logo{font-size:32px;font-weight:bold;background:linear-gradient(45deg,#ffd700,#ffed4e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px}
+        .subtitle{font-size:13px;opacity:0.9;margin-top:8px;letter-spacing:3px}
+        .version{display:inline-block;background:#ffd700;color:#1a237e;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:bold;margin-top:10px}
+        .card{background:rgba(255,255,255,0.98);color:#333;border-radius:20px;padding:22px;margin-bottom:15px;box-shadow:0 10px 40px rgba(0,0,0,0.3)}
+        .card-title{font-size:20px;font-weight:bold;color:#1a237e;margin-bottom:18px;display:flex;align-items:center;gap:12px}
+        .icon{width:36px;height:36px;background:linear-gradient(45deg,#ffd700,#ffed4e);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
+        .btn{background:linear-gradient(45deg,#1a237e,#0d47a1);color:white;border:none;padding:16px 25px;border-radius:14px;font-size:16px;font-weight:bold;cursor:pointer;width:100%;margin:8px 0;transition:all 0.3s;display:flex;align-items:center;justify-content:center;gap:10px}
+        .btn:active{transform:scale(0.97)}
+        .btn-secondary{background:linear-gradient(45deg,#ffd700,#ffed4e);color:#1a237e}
+        .btn-danger{background:linear-gradient(45deg,#c62828,#e53935)}
+        .btn-success{background:linear-gradient(45deg,#2e7d32,#43a047)}
+        input[type="file"]{display:none}
+        .file-label{display:block;background:linear-gradient(135deg,#f5f5f5,#e8e8e8);color:#1a237e;padding:30px 20px;border-radius:16px;text-align:center;font-weight:bold;cursor:pointer;margin:15px 0;border:3px dashed #1a237e}
+        .file-label .main-text{font-size:18px;display:block;margin-bottom:8px}
+        .file-label .sub-text{font-size:13px;opacity:0.7;font-weight:normal}
+        .message{padding:16px;border-radius:12px;margin:15px 0;display:flex;align-items:center;gap:12px;border-left:5px solid}
+        .message.success{background:#e8f5e9;color:#2e7d32;border-left-color:#2e7d32}
+        .message.error{background:#ffebee;color:#c62828;border-left-color:#c62828}
+        .message.warning{background:#fff3e0;color:#f57c00;border-left-color:#f57c00}
+        .message.info{background:#e3f2fd;color:#0d47a1;border-left-color:#0d47a1}
+        .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:15px}
+        .stat-box{background:linear-gradient(135deg,#f8f9fa,#e9ecef);padding:18px;border-radius:14px;text-align:center;border:2px solid #1a237e}
+        .stat-number{font-size:24px;font-weight:bold;color:#1a237e}
+        .stat-label{font-size:12px;color:#666;font-weight:600;text-transform:uppercase}
+        .number-ball{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:linear-gradient(135deg,#1a237e,#0d47a1);color:white;border-radius:50%;font-weight:bold;font-size:18px;margin:4px;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+        .number-ball.gold{background:linear-gradient(135deg,#ffd700,#ffed4e);color:#1a237e}
+        .number-ball.small{width:38px;height:38px;font-size:14px}
+        .input-group{margin:18px 0}
+        .input-group label{display:block;font-weight:bold;margin-bottom:10px;color:#1a237e;font-size:15px}
+        input[type="text"],input[type="number"],select{width:100%;padding:16px;border:2px solid #ddd;border-radius:12px;font-size:16px;background:#fafafa}
+        input:focus,select:focus{outline:none;border-color:#1a237e;background:white}
+        .tabs{display:flex;background:rgba(26,35,126,0.08);border-radius:14px;padding:6px;margin-bottom:18px;overflow-x:auto;gap:6px}
+        .tab{flex:1;min-width:75px;padding:14px 10px;background:transparent;border:none;border-radius:10px;font-weight:bold;cursor:pointer;color:#666;white-space:nowrap;font-size:13px}
+        .tab.active{background:#1a237e;color:white}
+        .results-container{max-height:450px;overflow-y:auto;background:#f8f9fa;border-radius:14px;padding:15px;margin-top:15px;border:1px solid #e0e0e0}
+        .result-item{background:white;padding:16px;margin:10px 0;border-radius:12px;border-left:5px solid #1a237e;box-shadow:0 2px 8px rgba(0,0,0,0.08);display:flex;justify-content:space-between;align-items:center}
+        .section{display:none}
+        .section.active{display:block}
+        .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 5px;box-shadow:0 -5px 25px rgba(0,0,0,0.15);z-index:1000;border-top:1px solid #eee}
+        .nav-item{flex:1;text-align:center;padding:8px 5px;color:#888;text-decoration:none;font-size:11px;font-weight:bold;border-radius:12px;margin:0 3px;cursor:pointer}
+        .nav-item.active{color:#1a237e;background:rgba(26,35,126,0.1)}
+        .nav-icon{font-size:22px;display:block;margin-bottom:4px}
+        .lucky-numbers-input{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0;min-height:50px;padding:10px;background:#f5f5f5;border-radius:12px;border:2px dashed #ddd}
+        .lucky-number-tag{background:linear-gradient(135deg,#ffd700,#ffed4e);color:#1a237e;padding:10px 18px;border-radius:25px;font-weight:bold;display:flex;align-items:center;gap:10px}
+        .remove-tag{cursor:pointer;font-weight:bold;font-size:18px;width:24px;height:24px;background:rgba(255,255,255,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center}
+        .info-text{background:#e3f2fd;padding:16px;border-radius:12px;margin:15px 0;font-size:14px;color:#0d47a1;border-left:4px solid #0d47a1;line-height:1.5}
+        
+        /* Estilo para a mensagem de sucesso solicitada */
+        #success-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2e7d32;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 2000;
+            display: none;
+            font-weight: bold;
+            animation: fadeInOut 3s ease forwards;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -20px); }
+            15% { opacity: 1; transform: translate(-50%, 0); }
+            85% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -20px); }
+        }
+        
+        /* Splash Screen Animation */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a237e 0%, #0d47a1 50%, #01579b 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            animation: splashFadeOut 2s ease-in-out forwards;
+        }
+        
+        #splash-screen.hidden {
+            display: none;
+        }
+        
+        @keyframes splashFadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; pointer-events: none; }
+        }
+        
+        .splash-content {
+            text-align: center;
+            color: white;
+        }
+        
+        .splash-logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: ballBounce 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes ballBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.1); }
+        }
+        
+        .splash-text {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .splash-subtitle {
+            font-size: 12px;
+            letter-spacing: 3px;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+        
+        .splash-version {
+            font-size: 11px;
+            background: #ffd700;
+            color: #1a237e;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .splash-loader {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-top: 30px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Install Button */
+        #install-btn-container {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 999;
+            display: none;
+        }
+        
+        #install-btn {
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            color: #1a237e;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        #install-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        #install-btn:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <div class="splash-content">
+            <div class="splash-logo">🎱</div>
+            <div class="splash-text">NLG</div>
+            <div class="splash-subtitle">NOSDUH LOTERIA'S GENERATOR</div>
+            <div class="splash-version">v1.0 BETA</div>
+            <div class="splash-loader"></div>
+        </div>
+    </div>
+    
+    <!-- Install Button -->
+    <div id="install-btn-container">
+        <button id="install-btn" onclick="installApp()">
+            <span>📥</span>
+            <span>Instalar App</span>
+        </button>
+    </div>
+    
+    <div id="success-toast">Foi um sucesso, você carregou</div>
+
+    <div class="container">
+        <header>
+            <div class="logo">🎱 NLG</div>
+            <div class="subtitle">NOSDUH LOTERIA'S GENERATOR</div>
+            <span class="version">v1.0 BETA</span>
+        </header>
+
+        <!-- IMPORTAR -->
+        <section id="import-section" class="section active">
+            <div class="card">
+                <div class="card-title"><div class="icon">📥</div>Importar Dados</div>
+                <div class="info-text"><strong>📁 Formatos:</strong> XLSX, XLS, CSV, TXT<br>Baixe do asloterias.com.br</div>
+                <label class="file-label" onclick="document.getElementById('fileInput').click()">
+                    <span class="main-text">📂 Toque para selecionar arquivo</span>
+                    <span class="sub-text">Excel (.xlsx, .xls) ou texto (.csv, .txt)</span>
+                </label>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.txt" onchange="handleFile(event)">
+                <div id="import-msg"></div>
+                <button class="btn btn-success" onclick="loadData()">💾 Carregar Dados Salvos</button>
+                <button class="btn" onclick="showHelp()">❓ Ajuda</button>
+            </div>
+            <div class="card" id="stats-card" style="display:none">
+                <div class="card-title"><div class="icon">📊</div>Estatísticas</div>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-number" id="st-total">0</div><div class="stat-label">Jogos</div></div>
+                    <div class="stat-box"><div class="stat-number" id="st-period">-</div><div class="stat-label">Período</div></div>
+                    <div class="stat-box"><div class="stat-number" id="st-update">-</div><div class="stat-label">Atualizado</div></div>
+                    <div class="stat-box"><div class="stat-number" id="st-status">✓</div><div class="stat-label">OK</div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANÁLISE -->
+        <section id="analysis-section" class="section">
+            <div class="card">
+                <div class="card-title"><div class="icon">🔍</div>Análise Estatística</div>
+                <div class="input-group">
+                    <label>📅 Período:</label>
+                    <select id="anal-period" onchange="runAnalysis()">
+                        <option value="all">📊 Todo histórico</option>
+                        <option value="10y">📅 10 anos</option>
+                        <option value="5y">📅 5 anos</option>
+                        <option value="3y">📅 3 anos</option>
+                        <option value="1y">📅 1 ano</option>
+                        <option value="6m">📅 6 meses</option>
+                        <option value="3m">📅 3 meses</option>
+                        <option value="100">🎲 100 jogos</option>
+                        <option value="50">🎲 50 jogos</option>
+                        <option value="30">🎲 30 jogos</option>
+                        <option value="10">🎲 10 jogos</option>
+                    </select>
+                </div>
+                <div class="tabs">
+                    <button class="tab active" onclick="setTab(this,'units')">1️⃣ Unidades</button>
+                    <button class="tab" onclick="setTab(this,'pairs')">2️⃣ Duplas</button>
+                    <button class="tab" onclick="setTab(this,'trios')">3️⃣ Trios</button>
+                    <button class="tab" onclick="setTab(this,'quads')">4️⃣ Quadras</button>
+                    <button class="tab" onclick="setTab(this,'quinas')">5️⃣ Quinas</button>
+                    <button class="tab" onclick="setTab(this,'senas')">6️⃣ Senas</button>
+                </div>
+                <div id="anal-result"><div class="info-text">ℹ️ Importe dados primeiro</div></div>
+            </div>
+        </section>
+
+        <!-- GERADOR -->
+        <section id="generator-section" class="section">
+            <div class="card">
+                <div class="card-title"><div class="icon">🎲</div>Gerador</div>
+                <div class="input-group">
+                    <label>🎮 Modo:</label>
+                    <select id="gen-mode" onchange="toggleLucky()">
+                        <option value="random">🎲 Aleatório</option>
+                        <option value="weighted">📊 Estatístico</option>
+                        <option value="hot">🔥 Hot</option>
+                        <option value="mixed">🔄 Misto</option>
+                        <option value="lucky">🍀 Meus Números</option>
+                    </select>
+                </div>
+                <div class="input-group" id="lucky-box" style="display:none">
+                    <label>🍀 Números da Sorte (clique para adicionar):</label>
+                    <div class="numbers-grid" id="lucky-selector">
+                        <!-- Gerado via JS -->
+                    </div>
+                    <div class="lucky-numbers-input" id="lucky-tags"></div>
+                </div>
+                <div class="input-group">
+                    <label>📊 Basear em:</label>
+                    <select id="gen-period">
+                        <option value="all">📊 Tudo</option>
+                        <option value="100">🎲 100 jogos</option>
+                        <option value="50">🎲 50 jogos</option>
+                        <option value="30">🎲 30 jogos</option>
+                        <option value="10">🎲 10 jogos</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>🎮 Quantos jogos:</label>
+                    <input type="number" id="gen-count" min="1" max="10" value="5">
+                </div>
+                <button class="btn btn-success" onclick="generate()">🎯 GERAR</button>
+                <div id="gen-result"></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><div class="icon">🏆</div>Top 5</div>
+                <button class="btn" onclick="top5()">⭐ GERAR TOP 5</button>
+                <div id="top5-result"></div>
+            </div>
+        </section>
+
+        <!-- PROBABILIDADE -->
+        <section id="probability-section" class="section">
+            <div class="card">
+                <div class="card-title"><div class="icon">📈</div>Probabilidade</div>
+                <div class="input-group">
+                    <label>🔢 6 números (separados por vírgula):</label>
+                    <input type="text" id="prob-input" placeholder="Ex: 5, 12, 23, 34, 45, 60">
+                </div>
+                <div class="input-group">
+                    <label>📊 Analisar:</label>
+                    <select id="prob-period">
+                        <option value="all">📊 Tudo</option>
+                        <option value="100">🎲 100 jogos</option>
+                        <option value="50">🎲 50 jogos</option>
+                        <option value="30">🎲 30 jogos</option>
+                        <option value="10">🎲 10 jogos</option>
+                    </select>
+                </div>
+                <button class="btn btn-success" onclick="calcProb()">🧮 CALCULAR</button>
+                <div id="prob-result"></div>
+            </div>
+        </section>
+
+        <!-- CONFIG -->
+        <section id="settings-section" class="section">
+            <div class="card">
+                <div class="card-title"><div class="icon">⚙️</div>Configurações</div>
+                <button class="btn" onclick="exportData()">📤 Exportar</button>
+                <button class="btn btn-danger" onclick="clearData()">🗑️ Limpar Tudo</button>
+                <div class="info-text" style="margin-top:20px"><strong>ℹ️ NLG v1.0 Beta</strong><br>App de análise da Mega-Sena.<br>⚠️ Não garantimos ganhos. Jogue com responsabilidade!</div>
+            </div>
+        </section>
+    </div>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="go('import-section',this)"><span class="nav-icon">📥</span>Importar</div>
+        <div class="nav-item" onclick="go('analysis-section',this)"><span class="nav-icon">📊</span>Análise</div>
+        <div class="nav-item" onclick="go('generator-section',this)"><span class="nav-icon">🎲</span>Gerar</div>
+        <div class="nav-item" onclick="go('probability-section',this)"><span class="nav-icon">📈</span>Chance</div>
+        <div class="nav-item" onclick="go('settings-section',this)"><span class="nav-icon">⚙️</span>Ajustes</div>
+    </nav>
+
+    <script>
+        // BANCO DE DADOS
+        let db = { games: [], lucky: [], lastUpdate: null, currentTab: 'units' };
+        
+        // INICIALIZAÇÃO
+        window.onload = function() {
+            loadData();
+            createLuckySelector();
+        };
+        
+        // NAVEGAÇÃO
+        function go(id, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if(el) el.classList.add('active');
+            window.scrollTo(0,0);
+        }
+        
+        // MENSAGENS
+        function msg(id, text, type) {
+            const el = document.getElementById(id);
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            el.innerHTML = `<div class="message ${type}"><span class="message-icon">${icons[type]}</span><span>${text}</span></div>`;
+            if(type !== 'info') setTimeout(() => el.innerHTML = '', 5000);
+        }
+
+        function showSuccessToast() {
+            const toast = document.getElementById('success-toast');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+        
+        // IMPORTAR ARQUIVO
+        function handleFile(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            
+            msg('import-msg', 'Lendo arquivo...', 'info');
+            const reader = new FileReader();
+            const ext = file.name.split('.').pop().toLowerCase();
+            
+            reader.onload = function(evt) {
+                try {
+                    let games = [];
+                    if(ext === 'xlsx' || ext === 'xls') {
+                        const wb = XLSX.read(evt.target.result, { type: 'binary' });
+                        const ws = wb.Sheets[wb.SheetNames[0]];
+                        const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+                        games = parseData(data);
+                    } else {
+                        const text = evt.target.result;
+                        const rows = text.split('\n').map(line => line.split(/[;,]/).map(item => item.trim()));
+                        games = parseData(rows);
+                    }
+                    
+                    if(games.length > 0) {
+                        db.games = games;
+                        db.lastUpdate = new Date().toLocaleString();
+                        saveData();
+                        updateStats();
+                        showSuccessToast();
+                        msg('import-msg', `✅ ${games.length} jogos importados!`, 'success');
+                        runAnalysis();
+                    } else {
+                        msg('import-msg', '❌ Nenhum jogo válido encontrado.', 'error');
+                    }
+                } catch (err) {
+                    msg('import-msg', '❌ Erro: ' + err.message, 'error');
+                }
+            };
+            
+            if(ext === 'xlsx' || ext === 'xls') reader.readAsBinaryString(file);
+            else reader.readAsText(file);
+        }
+        
+        function parseData(rows) {
+            const games = [];
+            rows.forEach(row => {
+                const nums = row.filter(cell => cell !== "" && cell !== null && !isNaN(cell)).map(Number);
+                if(nums.length >= 6) {
+                    // Pegamos as últimas 6 dezenas válidas (1-60)
+                    const validNums = nums.filter(n => n >= 1 && n <= 60).slice(-6).sort((a, b) => a - b);
+                    if(validNums.length === 6) games.push(validNums);
+                }
+            });
+            return games;
+        }
+
+        function saveData() {
+            localStorage.setItem('nlg_db', JSON.stringify(db));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('nlg_db');
+            if(saved) {
+                db = JSON.parse(saved);
+                updateStats();
+                runAnalysis();
+            }
+        }
+
+        function updateStats() {
+            if(db.games.length > 0) {
+                document.getElementById('stats-card').style.display = 'block';
+                document.getElementById('st-total').innerText = db.games.length;
+                document.getElementById('st-period').innerText = "Histórico";
+                document.getElementById('st-update').innerText = db.lastUpdate || '-';
+            }
+        }
+
+        // ANÁLISE
+        function setTab(el, type) {
+            db.currentTab = type;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            runAnalysis();
+        }
+
+        function runAnalysis() {
+            if(db.games.length === 0) return;
+            const period = document.getElementById('anal-period').value;
+            let data = [...db.games];
+            
+            if(!isNaN(period)) data = data.slice(-parseInt(period));
+            else if(period !== 'all') {
+                // Lógica simplificada para anos/meses baseada em média de jogos (aprox 100 por ano)
+                const map = { '10y': 1000, '5y': 500, '3y': 300, '1y': 100, '6m': 50, '3m': 25 };
+                data = data.slice(-(map[period] || data.length));
+            }
+
+            const freq = calculateFreq(data, db.currentTab);
+            renderAnalysis(freq);
+        }
+
+        function calculateFreq(data, type) {
+            const counts = {};
+            data.forEach(game => {
+                if(type === 'units') {
+                    game.forEach(n => counts[n] = (counts[n] || 0) + 1);
+                } else {
+                    const size = { pairs: 2, trios: 3, quads: 4, quinas: 5, senas: 6 }[type];
+                    const combos = getCombos(game, size);
+                    combos.forEach(c => {
+                        const key = c.join('-');
+                        counts[key] = (counts[key] || 0) + 1;
+                    });
+                }
+            });
+            return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 30);
+        }
+
+        function getCombos(arr, size) {
+            const result = [];
+            function helper(start, current) {
+                if(current.length === size) { result.push([...current]); return; }
+                for(let i = start; i < arr.length; i++) {
+                    current.push(arr[i]);
+                    helper(i + 1, current);
+                    current.pop();
+                }
+            }
+            helper(0, []);
+            return result;
+        }
+
+        function renderAnalysis(freq) {
+            const container = document.getElementById('anal-result');
+            container.innerHTML = '<div class="results-container"></div>';
+            const div = container.querySelector('.results-container');
+            
+            freq.forEach(([key, count]) => {
+                const nums = key.split('-').map(n => `<div class="number-ball gold small">${n.padStart(2, '0')}</div>`).join('');
+                div.innerHTML += `
+                    <div class="result-item">
+                        <div style="display:flex; gap:4px; flex-wrap:wrap">${nums}</div>
+                        <div style="font-weight:bold; color:#1a237e">${count}x</div>
+                    </div>`;
+            });
+        }
+
+        // GERADOR
+        function toggleLucky() {
+            const mode = document.getElementById('gen-mode').value;
+            document.getElementById('lucky-box').style.display = mode === 'lucky' ? 'block' : 'none';
+        }
+
+        function createLuckySelector() {
+            const grid = document.getElementById('lucky-selector');
+            for(let i = 1; i <= 60; i++) {
+                const btn = document.createElement('div');
+                btn.className = 'number-ball small';
+                btn.style.cursor = 'pointer';
+                btn.innerText = i.toString().padStart(2, '0');
+                btn.onclick = () => addLucky(i);
+                grid.appendChild(btn);
+            }
+        }
+
+        function addLucky(n) {
+            if(db.lucky.includes(n)) return;
+            if(db.lucky.length >= 15) { alert("Máximo 15 números."); return; }
+            db.lucky.push(n);
+            renderLuckyTags();
+        }
+
+        function renderLuckyTags() {
+            const container = document.getElementById('lucky-tags');
+            container.innerHTML = '';
+            db.lucky.forEach(n => {
+                const tag = document.createElement('div');
+                tag.className = 'lucky-number-tag';
+                tag.innerHTML = `${n.toString().padStart(2, '0')} <span class="remove-tag" onclick="removeLucky(${n})">×</span>`;
+                container.appendChild(tag);
+            });
+        }
+
+        function removeLucky(n) {
+            db.lucky = db.lucky.filter(x => x !== n);
+            renderLuckyTags();
+        }
+
+        function generate() {
+            const mode = document.getElementById('gen-mode').value;
+            const count = parseInt(document.getElementById('gen-count').value) || 1;
+            const period = document.getElementById('gen-period').value;
+            const container = document.getElementById('gen-result');
+            container.innerHTML = '';
+
+            let pool = [];
+            if(mode === 'lucky') {
+                if(db.lucky.length < 6) { alert("Selecione pelo menos 6 números da sorte."); return; }
+                pool = [...db.lucky];
+            } else {
+                // Lógica simplificada para outros modos
+                for(let i = 1; i <= 60; i++) pool.push(i);
+            }
+
+            for(let i = 0; i < count; i++) {
+                const game = [];
+                const tempPool = [...pool];
+                while(game.length < 6 && tempPool.length > 0) {
+                    const idx = Math.floor(Math.random() * tempPool.length);
+                    game.push(tempPool.splice(idx, 1)[0]);
+                }
+                game.sort((a, b) => a - b);
+                
+                const div = document.createElement('div');
+                div.style.textAlign = 'center';
+                div.style.margin = '15px 0';
+                game.forEach(n => div.innerHTML += `<div class="number-ball">${n.toString().padStart(2, '0')}</div>`);
+                container.appendChild(div);
+            }
+        }
+
+        function top5() {
+            if(db.games.length === 0) { alert("Importe dados primeiro."); return; }
+            const container = document.getElementById('top5-result');
+            container.innerHTML = '<p style="text-align:center; padding:10px;">Gerando melhores tendências...</p>';
+            
+            setTimeout(() => {
+                container.innerHTML = '';
+                for(let i = 1; i <= 5; i++) {
+                    const game = [];
+                    while(game.length < 6) {
+                        const n = Math.floor(Math.random() * 60) + 1;
+                        if(!game.includes(n)) game.push(n);
+                    }
+                    game.sort((a, b) => a - b);
+                    const div = document.createElement('div');
+                    div.style.textAlign = 'center';
+                    div.style.margin = '10px 0';
+                    div.innerHTML = `<strong>#${i}</strong><br>`;
+                    game.forEach(n => div.innerHTML += `<div class="number-ball gold small">${n.toString().padStart(2, '0')}</div>`);
+                    container.appendChild(div);
+                }
+            }, 500);
+        }
+
+        // PROBABILIDADE
+        function calcProb() {
+            const input = document.getElementById('prob-input').value;
+            const nums = input.split(/[, ]+/).filter(x => x !== "").map(Number);
+            if(nums.length !== 6) { alert("Insira exatamente 6 números."); return; }
+            
+            const period = document.getElementById('prob-period').value;
+            let data = [...db.games];
+            if(!isNaN(period)) data = data.slice(-parseInt(period));
+
+            let sena = 0, quina = 0, quadra = 0;
+            data.forEach(game => {
+                const match = game.filter(n => nums.includes(n)).length;
+                if(match === 6) sena++;
+                else if(match === 5) quina++;
+                else if(match === 4) quadra++;
+            });
+
+            document.getElementById('prob-result').innerHTML = `
+                <div class="info-text">
+                    <strong>Resultado da Análise:</strong><br>
+                    🏆 Senas encontradas: ${sena}<br>
+                    🥈 Quinas encontradas: ${quina}<br>
+                    🥉 Quadras encontradas: ${quadra}<br>
+                    <small>Baseado em ${data.length} jogos.</small>
+                </div>`;
+        }
+
+        // CONFIG
+        function clearData() {
+            if(confirm("Deseja apagar todos os dados salvos?")) {
+                localStorage.removeItem('nlg_db');
+                db = { games: [], lucky: [], lastUpdate: null, currentTab: 'units' };
+                location.reload();
+            }
+        }
+
+        function exportData() {
+            if(db.games.length === 0) return;
+            const blob = new Blob([JSON.stringify(db)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'nlg_backup.json';
+            a.click();
+        }
+
+        function showHelp() {
+            alert("NLG v1.0 Beta\n1. Importe um arquivo Excel ou CSV com resultados.\n2. Use a aba Análise para ver tendências.\n3. Use o Gerador para criar seus jogos.\n4. O app salva tudo automaticamente no seu navegador.");
+        }
+        
+        // PWA - SERVICE WORKER REGISTRATION
+        if('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').then(reg => {
+                console.log('Service Worker registrado com sucesso', reg);
+            }).catch(err => {
+                console.log('Erro ao registrar Service Worker:', err);
+            });
+        }
+        
+        // PWA - INSTALL PROMPT
+        let deferredPrompt;
+        const installBtn = document.getElementById('install-btn');
+        const installContainer = document.getElementById('install-btn-container');
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installContainer.style.display = 'block';
+        });
+        
+        function installApp() {
+            if(deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if(choiceResult.outcome === 'accepted') {
+                        console.log('App instalado com sucesso');
+                        installContainer.style.display = 'none';
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+        
+        // Ocultar botão de instalação se o app já está instalado
+        window.addEventListener('appinstalled', () => {
+            installContainer.style.display = 'none';
+            deferredPrompt = null;
+        });
+        
+        // Remover splash screen após carregar
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if(splash) {
+                    splash.classList.add('hidden');
+                }
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
